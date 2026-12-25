@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { PROMPT_BY_ID } from "../server/data/prompts.ts";
+import { editDistance, findAnswer, normalize } from "../server/match.ts";
+import { rarestAnswers, scoreAnswer } from "../server/scoring.ts";
+
+const prompt = (id: string) => PROMPT_BY_ID.get(id)!;
+const match = (id: string, text: string) => findAnswer(prompt(id), text)?.name ?? null;
+
+describe("matching", () => {
+  it("ignores case, accents, punctuation and a leading 'the'", () => {
+    expect(normalize("  The Córdova Rec-Center! ")).toBe("cordova rec center");
+  });
+  it("counts swapped letters as one mistake", () => {
+    expect(editDistance("purdue", "prudue")).toBe(1);
+  });
+  it("accepts nicknames and last names", () => {
+    expect(match("buildings", "corec")).toBe("Córdova Recreational Sports Center");
+    expect(match("astronauts", "cernan")).toBe("Eugene Cernan");
+    expect(match("nba", "etwaun moore")).toBe("E'Twaun Moore");
+  });
+  it("forgives small typos", () => {
+    expect(match("nfl-modern", "Geroge Karlaftis")).toBe("George Karlaftis");
+    expect(match("residence-halls", "McCutchen")).toBe("McCutcheon Hall");
+  });
+  it("rejects made-up words and typos in short codes", () => {
+    expect(match("building-codes", "WALK")).toBeNull();
+    expect(match("astronauts", "bonos")).toBeNull();
+    expect(match("buildings", "")).toBeNull();
+  });
+  it("won't guess between people who share a last name", () => {
+    expect(match("nba", "Edwards")).toBeNull();
+    expect(match("nba", "Vince Edwards")).toBe("Vince Edwards");
+  });
+});
+
+describe("scoring", () => {
+  const p = prompt("astronauts");
+  const armstrong = findAnswer(p, "armstrong")!;
+  const bridges = findAnswer(p, "roy bridges")!;
+
+  it("starts from the estimates", () => {
+    expect(scoreAnswer(p, armstrong, {}).points).toBe(10);
+    expect(scoreAnswer(p, bridges, {}).points).toBe(100);
+  });
+  it("lowers an answer's value once players catch on", () => {
+    expect(scoreAnswer(p, bridges, { [bridges.id]: 200 }).points).toBe(10);
+  });
+  it("names the rarest answers", () => {
+    expect(rarestAnswers(p, {}, 3)).toHaveLength(3);
+    expect(rarestAnswers(p, {}, 3)).not.toContain("Neil Armstrong");
+  });
+});

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PROMPTS } from "../server/data/prompts.ts";
+import { scoreAnswer } from "../server/scoring.ts";
 
 describe.each(PROMPTS.map((p) => [p.id, p] as const))("prompt %s", (_id, prompt) => {
   it("has no duplicate answers", () => {
@@ -20,6 +21,10 @@ describe.each(PROMPTS.map((p) => [p.id, p] as const))("prompt %s", (_id, prompt)
 
   it("has an obvious answer to anchor the scoring", () => {
     expect(prompt.answers.some((a) => a.level === 1)).toBe(true);
+  });
+
+  it("has an answer worth the full 100 psi", () => {
+    expect(Math.max(...prompt.answers.map((a) => scoreAnswer(prompt, a, {}).points))).toBe(100);
   });
 });
 

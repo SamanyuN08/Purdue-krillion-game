@@ -14,8 +14,8 @@ export const PROMPTS = [
       "Cary Quadrangle=Cary Quad=Cary; Windsor Halls=Windsor=Windsor Hall; McCutcheon Hall=McCutcheon=McCut; Honors College and Residences=Honors=Honors Hall=Honors College=HCR; Owen Hall=Owen",
       "Harrison Hall=Harrison; Shreve Hall=Shreve; Tarkington Hall=Tarkington=Tark; First Street Towers=FST=First Street=1st Street Towers; Meredith Hall=Meredith",
       "Hawkins Hall=Hawkins; Frieda Parker Hall=Frieda Parker=Frieda; Winifred Parker Hall=Winifred Parker=Winifred; Meredith South Hall=Meredith South",
-      "South Hall=South",
       "",
+      "South Hall=South",
     ],
   }),
   definePrompt({
@@ -177,8 +177,8 @@ export const PROMPTS = [
       "Volleyball=Womens Volleyball",
       "Baseball; Soccer=Womens Soccer; Wrestling",
       "Softball; Swimming and Diving=Swimming=Diving=Swim and Dive=Swim; Track and Field=Track; Tennis=Mens Tennis=Womens Tennis",
-      "Golf=Mens Golf=Womens Golf; Cross Country=XC",
       "",
+      "Golf=Mens Golf=Womens Golf; Cross Country=XC",
     ],
   }),
   definePrompt({
@@ -190,8 +190,8 @@ export const PROMPTS = [
       "Illinois=University of Illinois=UIUC; Michigan State=MSU; Penn State=PSU; Wisconsin=UW Madison; Iowa=University of Iowa",
       "Northwestern; Minnesota; UCLA; USC=Southern California=Southern Cal; Oregon",
       "Nebraska; Maryland; Washington=UW=University of Washington",
-      "Rutgers",
       "",
+      "Rutgers",
     ],
   }),
   definePrompt({
@@ -203,8 +203,8 @@ export const PROMPTS = [
       "Spartans; Hawkeyes; Badgers; Fighting Illini=Illini; Trojans; Ducks",
       "Nittany Lions=Lions; Wildcats; Bruins; Huskies",
       "Golden Gophers=Gophers; Cornhuskers=Huskers",
-      "Terrapins=Terps; Scarlet Knights",
       "",
+      "Terrapins=Terps; Scarlet Knights",
     ],
   }),
   definePrompt({
@@ -216,8 +216,8 @@ export const PROMPTS = [
       "Daniels School of Business=Business=Daniels=Mitch Daniels School of Business=Krannert; College of Science=Science",
       "Purdue Polytechnic Institute=Polytechnic=Polytech; College of Liberal Arts=Liberal Arts=CLA; College of Agriculture=Agriculture=Ag",
       "College of Pharmacy=Pharmacy; Honors College=John Martinson Honors College=Honors; College of Health and Human Sciences=Health and Human Sciences=HHS",
-      "College of Education=Education; College of Veterinary Medicine=Veterinary Medicine=Vet Med=Vet School",
       "",
+      "College of Education=Education; College of Veterinary Medicine=Veterinary Medicine=Vet Med=Vet School",
     ],
   }),
   definePrompt({

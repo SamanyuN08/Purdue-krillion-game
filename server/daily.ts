@@ -1,7 +1,7 @@
 import { PROMPTS } from "./data/prompts.ts";
 
 export const PROMPTS_PER_GAME = 7;
-const FIRST_DAY = "2026-12-24";
+const FIRST_DAY = "2026-12-26";
 
 /** Today's date in West Lafayette, as YYYY-MM-DD, so the game resets at midnight on campus. */
 export function campusDate(now: number): string {

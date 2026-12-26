@@ -14,13 +14,11 @@ export const TIERS = [
 /** Starting popularity for each level, used until real answers outweigh it. */
 const LEVEL_WEIGHT = [0, 100, 42, 19, 8, 3, 1] as const;
 
-/** The starting estimate counts as much as this many real players. */
-export const PRIOR_PLAYERS = 50;
+/** Before anyone plays, the most obvious answers count as if this many players had said them. */
+export const PRIOR_PLAYERS = 40;
 
-function popularity(prompt: Prompt, answer: Answer, counts: Counts): number {
-  const totalWeight = prompt.answers.reduce((sum, a) => sum + LEVEL_WEIGHT[a.level], 0);
-  const estimated = (LEVEL_WEIGHT[answer.level] / totalWeight) * PRIOR_PLAYERS;
-  return estimated + (counts[answer.id] ?? 0);
+function popularity(answer: Answer, counts: Counts): number {
+  return (LEVEL_WEIGHT[answer.level] / 100) * PRIOR_PLAYERS + (counts[answer.id] ?? 0);
 }
 
 /**
@@ -28,15 +26,15 @@ function popularity(prompt: Prompt, answer: Answer, counts: Counts): number {
  * percentage keeps scoring fair between a prompt with 9 answers and one with 92.
  */
 export function scoreAnswer(prompt: Prompt, answer: Answer, counts: Counts) {
-  const top = Math.max(...prompt.answers.map((a) => popularity(prompt, a, counts)));
-  const ratio = popularity(prompt, answer, counts) / top;
+  const top = Math.max(...prompt.answers.map((a) => popularity(a, counts)));
+  const ratio = popularity(answer, counts) / top;
   const tier = TIERS.find((t) => ratio >= t.atLeast)!;
   return { tier: tier.name, points: tier.points };
 }
 
 export function rarestAnswers(prompt: Prompt, counts: Counts, howMany: number): string[] {
   return [...prompt.answers]
-    .sort((a, b) => popularity(prompt, a, counts) - popularity(prompt, b, counts))
+    .sort((a, b) => popularity(a, counts) - popularity(b, counts))
     .slice(0, howMany)
     .map((a) => a.name);
 }

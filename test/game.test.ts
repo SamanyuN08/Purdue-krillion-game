@@ -54,7 +54,7 @@ describe("daily prompts", () => {
   });
   it("doesn't repeat a prompt within a cycle", () => {
     const days = Math.floor(PROMPTS.length / 7);
-    const ids = Array.from({ length: days }, (_, i) => dailyPromptIds(`2026-12-${24 + i}`)).flat();
+    const ids = Array.from({ length: days }, (_, i) => dailyPromptIds(`2026-12-${26 + i}`)).flat();
     expect(new Set(ids).size).toBe(days * 7);
   });
 });

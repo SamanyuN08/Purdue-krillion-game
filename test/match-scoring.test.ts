@@ -33,6 +33,16 @@ describe("matching", () => {
   });
 });
 
+describe("answers players reported as wrongly rejected", () => {
+  it.each(["bgr run", "railroad jump", "jump over the train tracks", "fountain run", "key shaking"])("accepts %s", (guess) => {
+    expect(match("traditions", guess)).not.toBeNull();
+  });
+  it("counts every way of saying the track jump as one tradition", () => {
+    expect(match("traditions", "railroad jump")).toBe("Crossing the Tracks");
+    expect(match("traditions", "jump the tracks")).toBe("Crossing the Tracks");
+  });
+});
+
 describe("scoring", () => {
   const p = prompt("astronauts");
   const armstrong = findAnswer(p, "armstrong")!;
@@ -44,6 +54,9 @@ describe("scoring", () => {
   });
   it("lowers an answer's value once players catch on", () => {
     expect(scoreAnswer(p, bridges, { [bridges.id]: 200 }).points).toBe(10);
+  });
+  it("keeps a rare answer valuable after one player finds it", () => {
+    expect(scoreAnswer(p, bridges, { [bridges.id]: 1 }).points).toBe(85);
   });
   it("names the rarest answers", () => {
     expect(rarestAnswers(p, {}, 3)).toHaveLength(3);

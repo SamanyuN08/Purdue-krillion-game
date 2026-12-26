@@ -3,12 +3,12 @@ import type { Answer, Prompt } from "./types.ts";
 export type Counts = Record<string, number>;
 
 export const TIERS = [
-  { name: "Tap water", points: 10, atLeast: 0.6 },
-  { name: "Lukewarm", points: 25, atLeast: 0.3 },
-  { name: "Simmering", points: 45, atLeast: 0.12 },
-  { name: "Boiling", points: 65, atLeast: 0.05 },
-  { name: "Full steam", points: 85, atLeast: 0.015 },
-  { name: "Blew the whistle", points: 100, atLeast: 0 },
+  { name: "Love tap", points: 10, atLeast: 0.6 },
+  { name: "Light knock", points: 25, atLeast: 0.3 },
+  { name: "Solid swing", points: 45, atLeast: 0.12 },
+  { name: "Big hit", points: 65, atLeast: 0.05 },
+  { name: "Crushed it", points: 85, atLeast: 0.015 },
+  { name: "Rang the bell", points: 100, atLeast: 0 },
 ] as const;
 
 /** Starting popularity for each level, used until real answers outweigh it. */

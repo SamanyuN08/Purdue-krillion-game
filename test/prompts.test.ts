@@ -23,7 +23,7 @@ describe.each(PROMPTS.map((p) => [p.id, p] as const))("prompt %s", (_id, prompt)
     expect(prompt.answers.some((a) => a.level === 1)).toBe(true);
   });
 
-  it("has an answer worth the full 100 psi", () => {
+  it("has an answer worth the full 100 points", () => {
     expect(Math.max(...prompt.answers.map((a) => scoreAnswer(prompt, a, {}).points))).toBe(100);
   });
 });

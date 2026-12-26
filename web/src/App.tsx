@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getStanding, sendAnswer, showPrompt, startGame } from "./api.ts";
 import type { GameView, Mode, Outcome, PromptView, Standing } from "./api.ts";
-import { Gauge } from "./Gauge.tsx";
+import { NAME } from "./brand.ts";
+import { Tower } from "./Tower.tsx";
 
 const ANSWER_MS = 25_000;
-const SQUARES: Record<number, string> = { 0: "⬛", 10: "🟦", 25: "🟩", 45: "🟨", 65: "🟧", 85: "🟥", 100: "🚂" };
+const SQUARES: Record<number, string> = { 0: "⬛", 10: "🟦", 25: "🟩", 45: "🟨", 65: "🟧", 85: "🟥", 100: "🔔" };
 
 type OpenPrompt = Extract<PromptView, { done: false }>;
 type Scored = Extract<Outcome, { accepted: true }>;
@@ -45,12 +46,24 @@ export function App() {
       else await openPrompt(started.id);
     });
 
+  // Between answers the puck sits at the bottom. The results page shows the best hit.
+  const struck = screen.name === "scored" || screen.name === "results";
+  const points =
+    screen.name === "scored"
+      ? screen.outcome.result.points
+      : Math.max(0, ...(game?.results.map((r) => r.points) ?? []));
+
   return (
     <div className="page">
-      <aside className="boiler">
-        <h1>Boillion</h1>
-        <Gauge psi={game?.score ?? 0} />
-        <Progress game={game} />
+      <aside className="midway">
+        <h1>{NAME}</h1>
+        <Tower points={points} struck={struck} />
+        <div className="scoreboard">
+          <p className="total">
+            <strong>{game?.score ?? 0}</strong> of 700
+          </p>
+          <Progress game={game} />
+        </div>
       </aside>
       <main className="panel">
         {screen.name === "home" && <Home busy={busy} onStart={begin} />}
@@ -103,7 +116,7 @@ function Home({ busy, onStart }: { busy: boolean; onStart: (mode: Mode) => void 
     <section>
       <h2>How well do you know Purdue?</h2>
       <p className="lead">
-        Seven prompts, 25 seconds each. Any right answer scores, but the ones fewer people think of build more pressure.
+        Seven prompts, 25 seconds each. Any right answer scores, but the ones fewer people think of hit harder. Name something almost nobody else does and you ring the bell.
       </p>
       <dl className="example">
         <div>
@@ -112,11 +125,11 @@ function Home({ busy, onStart }: { busy: boolean; onStart: (mode: Mode) => void 
         </div>
         <div>
           <dt>Apple</dt>
-          <dd>10 psi</dd>
+          <dd>10 points</dd>
         </div>
         <div>
           <dt>Rambutan</dt>
-          <dd>100 psi</dd>
+          <dd>100, rings the bell</dd>
         </div>
       </dl>
       <div className="actions">
@@ -247,7 +260,7 @@ function ScoredView({ prompt, outcome, busy, onNext }: ScoredProps) {
       <p className="meta">{prompt.text}</p>
       <h2>{result.answer ?? "No answer this time"}</h2>
       <p className={`points p${result.points}`}>
-        <strong>+{result.points} psi</strong>
+        <strong>+{result.points}</strong>
         {result.tier && <span>{result.tier}</span>}
       </p>
       {result.answer && game.mode === "daily" && (
@@ -275,7 +288,7 @@ function Results({ game, busy, onPractice }: { game: GameView; busy: boolean; on
   }, [daily, game.id]);
 
   const share = [
-    `Boillion ${daily ? `#${game.day}` : "practice"}: ${game.score}/700 psi`,
+    `${NAME} ${daily ? `#${game.day}` : "practice"}: ${game.score}/700`,
     game.results.map((r) => SQUARES[r.points]).join(""),
     location.origin,
   ].join("\n");
@@ -291,7 +304,7 @@ function Results({ game, busy, onPractice }: { game: GameView; busy: boolean; on
 
   return (
     <section>
-      <h2>{game.score} psi</h2>
+      <h2>{game.score} points</h2>
       <p className="lead">
         {!daily && "Practice games don't count toward what's rare."}
         {daily && standing?.percentBeaten != null &&

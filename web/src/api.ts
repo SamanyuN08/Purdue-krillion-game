@@ -31,10 +31,10 @@ let sessionPlayer: string | undefined;
 /** An anonymous id kept in this browser. It's what makes the daily game once per day. */
 function playerId(): string {
   try {
-    const saved = localStorage.getItem("boillion-player");
+    const saved = localStorage.getItem("player");
     if (saved) return saved;
     const id = crypto.randomUUID();
-    localStorage.setItem("boillion-player", id);
+    localStorage.setItem("player", id);
     return id;
   } catch {
     return (sessionPlayer ??= crypto.randomUUID());

@@ -15,7 +15,9 @@ body { margin: 0; background: var(--marigold); color: var(--ink); font: 17px/1.5
   position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   background: linear-gradient(#2b1746, #6b2b62 46%, #d9583f 78%, #1d0f26 78.1%); color: var(--cream);
 }
-h1 { margin: 0; padding: 24px 24px 0; text-align: center; font: 400 clamp(34px, 4vw, 56px)/1 var(--display); color: var(--marigold); }
+.midway header { padding: 24px 16px 6px; text-align: center; }
+.midway header p { margin: 8px 0 0; font-weight: 600; font-size: 18px; }
+h1 { margin: 0; font: 400 clamp(28px, 4vw, 54px)/1 var(--display); color: var(--marigold); }
 .tower { width: 100%; height: 100%; overflow: visible; }
 .mark { font: 400 15px var(--display); fill: var(--ink); }
 .puck { transition: transform 0.25s ease-in; }
@@ -101,7 +103,9 @@ input {
 @media (max-width: 760px) {
   .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .midway { position: relative; height: 270px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 170px; }
-  .midway h1 { padding: 24px 0 0 16px; text-align: left; }
+  .midway header { position: relative; z-index: 1; padding: 22px 0 0 16px; text-align: left; }
+  .midway header p { margin-top: 6px; font-size: 16px; }
+  h1 { font-size: clamp(21px, 6.2vw, 34px); }
   .tower { grid-area: 1 / 2 / 3 / 3; }
   .scoreboard { align-self: end; padding: 0 0 18px 16px; background: none; }
   .total { text-align: left; }

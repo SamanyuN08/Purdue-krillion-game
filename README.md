@@ -2,11 +2,11 @@
 
 Purdue based krillion game
 
-**Boillion** is a daily Purdue trivia game where the rarest right answer wins. You get seven prompts and 25 seconds each. Obvious answers barely move the pressure gauge, and answers few other players think of can add up to 100 psi.
+**Boilerkrillion** is a daily Purdue trivia game where the rarest right answer wins. You get seven prompts and 25 seconds each. Every answer swings a hammer at a strength tester built into the Bell Tower. Obvious answers barely move the puck, and the rarest ones score 100 and ring the bell.
 
-**[Play it live](https://boillion-184121565742.us-central1.run.app)**
+**[Play it live](https://boilerkrillion-184121565742.us-central1.run.app)**
 
-![A scored answer beside the pressure gauge](docs/screenshot.png)
+![A 100-point answer ringing the bell at the top of the tower](docs/screenshot.png)
 
 ## Run it
 
@@ -61,7 +61,7 @@ ACCOUNT=serviceAccount:$NUMBER-compute@developer.gserviceaccount.com
 gcloud projects add-iam-policy-binding $PROJECT --member=$ACCOUNT --role=roles/run.builder --condition=None
 gcloud projects add-iam-policy-binding $PROJECT --member=$ACCOUNT --role=roles/datastore.user --condition=None
 
-gcloud run deploy boillion --source . --region us-central1 --allow-unauthenticated \
+gcloud run deploy boilerkrillion --source . --region us-central1 --allow-unauthenticated \
   --max-instances 2 --set-env-vars STORE=firestore
 ```
 

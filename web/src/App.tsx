@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getStanding, sendAnswer, showPrompt, startGame } from "./api.ts";
 import type { GameView, Mode, Outcome, PromptView, Standing } from "./api.ts";
-import { NAME } from "./brand.ts";
+import { NAME, TAGLINE } from "./brand.ts";
 import { Tower } from "./Tower.tsx";
 
 const ANSWER_MS = 25_000;
@@ -56,7 +56,10 @@ export function App() {
   return (
     <div className="page">
       <aside className="midway">
-        <h1>{NAME}</h1>
+        <header>
+          <h1>{NAME}</h1>
+          <p>{TAGLINE}</p>
+        </header>
         <Tower points={points} struck={struck} />
         <div className="scoreboard">
           <p className="total">

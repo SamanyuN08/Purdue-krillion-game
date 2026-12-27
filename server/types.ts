@@ -10,7 +10,7 @@ export interface Answer {
 
 export interface Prompt {
   id: string;
-  category: "Campus" | "Sports" | "History" | "Academics" | "Indiana";
+  category: "Campus" | "Sports" | "History" | "Academics" | "Indiana" | "Space" | "Science" | "Business" | "Arts";
   text: string;
   answers: Answer[];
 }

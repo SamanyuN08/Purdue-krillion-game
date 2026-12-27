@@ -844,5 +844,3 @@ export const PROMPTS = [
     ],
   }),
 ];
-
-export const PROMPT_BY_ID = new Map(PROMPTS.map((p) => [p.id, p]));

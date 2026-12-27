@@ -5,13 +5,14 @@ export type { GameView, Mode };
 
 export type PromptView =
   | { done: true }
-  | { done: false; number: number; category: string; text: string; msLeft: number };
+  | { done: false; id: string; number: number; category: string; text: string; msLeft: number };
 
 export type Outcome =
   | { accepted: false }
   | { accepted: true; result: Result; rarest: string[]; game: GameView };
 
 export interface Standing {
+  nextGameAt: number;
   others: number;
   percentBeaten: number | null;
 }
@@ -44,4 +45,6 @@ function playerId(): string {
 export const startGame = (mode: Mode) => request<GameView>("/games", { mode, playerId: playerId() });
 export const showPrompt = (id: string) => request<PromptView>(`/games/${id}/prompt`, {});
 export const sendAnswer = (id: string, guess: string | null) => request<Outcome>(`/games/${id}/answer`, { guess });
+export const sendReport = (id: string, promptId: string, guess: string | null) =>
+  request<{ saved: true }>(`/games/${id}/report`, { promptId, guess });
 export const getStanding = (id: string) => request<Standing>(`/games/${id}/standing`);

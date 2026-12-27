@@ -32,11 +32,14 @@ React and TypeScript in the browser, Express on the server, Firestore for storag
 - **Rarity comes from players.** Each prompt starts with estimates, where the most obvious answers count as if 40 players had said them. Every daily answer is added to the count, so the estimates matter less as more people play.
 - **Scores compare with the most popular answer.** That keeps a 9-answer prompt and a 92-answer prompt on the same scale.
 - **Matching is forgiving but not loose.** Nicknames, building codes, last names and small typos work. Words under five letters must be exact, and a guess that is equally close to two answers is rejected.
-- **Everyone gets the same seven prompts.** A date-seeded shuffle picks them, and no prompt repeats until the full set has been used. The day changes at midnight in West Lafayette.
+- **Everyone gets the same seven prompts.** The order is fixed in advance, every game has at least one Purdue prompt, and nothing repeats until all 154 have been used, which takes 22 days. The day changes at midnight in West Lafayette.
 
 | Path | What's there |
 | --- | --- |
-| `server/data/prompts.ts` | Prompts and accepted answers |
+| `server/data/prompts.ts` | The first 63 prompts, all about Purdue, Indiana and the Big Ten |
+| `server/data/batch-2.ts` | 91 more, on sports, Indiana and what Purdue students study |
+| `server/data/index.ts` | The batches, in release order |
+| `server/daily.ts` | Which prompts run on which day |
 | `server/data/clubs.ts` | Student organizations from BoilerLink |
 | `server/match.ts` | Turning a guess into an answer |
 | `server/scoring.ts` | Rarity and tiers |
@@ -44,7 +47,9 @@ React and TypeScript in the browser, Express on the server, Firestore for storag
 | `server/store.ts` | Memory and Firestore storage |
 | `web/src` | The page |
 
-To add a prompt, add an entry in `server/data/prompts.ts`. The tests catch duplicates and nicknames that point to two answers.
+To add prompts, write a new batch file with a multiple of seven prompts and add it to the end of the list in `server/data/index.ts`. Days that are already scheduled stay the same. The tests catch duplicates and nicknames that point to two answers.
+
+Players can flag a missing answer or a score that looks off. The game saves the prompt and the text they typed, with no player ID. Run `npm run reports` with access to the project's Firestore to read them.
 
 ## Deploy to Google Cloud Run
 
@@ -73,11 +78,11 @@ New permissions can take a couple of minutes to apply. If the deploy fails with 
 - The daily game is once per browser. Clearing site data allows a second try.
 - Popularity estimates are hand-set until enough people play.
 - Campus dining and local restaurants change often, so those prompts also accept places that have closed.
-- Open-ended prompts, such as traditions and local food, can still reject a fair answer. Add it to `server/data/prompts.ts`.
+- Open-ended prompts, such as traditions and local food, can still reject a fair answer. Add it to that prompt's file in `server/data`.
 
 ## Sources
 
-The game has 63 prompts and more than 5,500 accepted answers, compiled in December 2026 from:
+The game has 154 prompts and more than 14,000 accepted answers, compiled in December 2026. The first batch came from:
 
 - **Campus:** [University Residences](https://housing.purdue.edu/my-housing/options/residence-halls/index.html), the [building list](https://www.purdue.edu/auxiliary-services/documents/wl-building-list.pdf), [campus landmarks](https://www.purdue.edu/brand-studio/toolbox/campus-landmarks/), [Purdue Memorial Union](https://www.purdue.edu/operations/pmu/visit/maps-and-directions/) and [Purdue Food Co.](https://www.purdue.edu/operations/blog/2026/08/21/purdue-food-co-shares-membership-savings-and-dining-updates/)
 - **Traditions and slang:** [Purdue](https://www.purdue.edu/purdue/about/traditions.php), [Purdue for Life](https://www.purdueforlife.org/graduate-gateway-2/bucket-list/), [Purdue Alumnus](https://www.purduealumnus.org/150-things-to-love-about-purdue/features/9/), the [Exponent](https://www.purdueexponent.org/purdue-traditions-and-other-oddities/article_707f1832-a0f6-50d4-aa01-c5f7b96527d2.html), [Hammer and Rails](https://www.hammerandrails.com/2014/8/4/5965603/the-top-25-things-to-do-at-purdue-before-you-graduate) and [Odyssey](https://www.theodysseyonline.com/purdue-universitys-unofficial-glossary)
@@ -91,5 +96,7 @@ The game has 63 prompts and more than 5,500 accepted answers, compiled in Decemb
 - **Local food:** a Google Maps check of the area, [Restaurantji](https://www.restaurantji.com/in/west-lafayette/), [Downtown West Lafayette](https://downtownwestlafayetteneighborhood.org/downtown-west-lafayette-s-ultimate-dining-guide-where-locals-love-to-eat-sip-and-savor/) and [L. N. Shah's guide](https://lnshah.com/purdue/2024/04/06/eating-out-restaurants/)
 
 Courses, student apps, former Indiana teams, some apartments, streets, Big Ten cities and stadiums, most older basketball players and quarterbacks, much of what Indiana is known for, and some nicknames, building codes, closed restaurants and slang were added from general knowledge and still need a check by someone on campus.
+
+The second batch was written from general knowledge, apart from the [2026 Indy 500](https://racer.com/2026/05/24/rosenqvist-storms-through-last-lap-shootout-to-claim-indy-500-glory) and [2026 Heisman](https://www.heisman.com/articles/ohio-state-wide-receiver-jeremiah-smith-wins-2026-heisman-trophy/) winners. Tests check the size of its short, fixed lists, such as moonwalkers and Greek letters.
 
 Inspired by [Krillion](https://krillion.io). Fan-made, and not affiliated with or endorsed by Krillion or Purdue University.

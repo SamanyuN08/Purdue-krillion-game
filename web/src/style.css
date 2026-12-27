@@ -76,6 +76,10 @@ button.secondary { background: transparent; color: var(--ink); }
 button.secondary:hover:not(:disabled) { background: #dd9f1b; }
 button.link:hover:not(:disabled) { background: none; text-decoration-thickness: 3px; }
 button.link { background: none; border: 0; padding: 10px 0; color: var(--ink); text-decoration: underline; }
+.message .link, .after .link { min-height: 32px; padding: 4px 0; font-size: 16px; }
+.after { margin: 14px 0 0; }
+.countdown { margin-top: 20px; font-weight: 600; }
+.countdown strong { font: 400 24px/1 var(--display); font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 

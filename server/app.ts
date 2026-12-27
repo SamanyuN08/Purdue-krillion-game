@@ -47,6 +47,17 @@ export function createApp(store: Store, now?: () => number) {
     else res.status(409).json({ error: "There's no open prompt for that answer." });
   });
 
+  app.post("/api/games/:id/report", async (req, res) => {
+    const { promptId, guess = null } = req.body ?? {};
+    const guessOk = guess === null || (typeof guess === "string" && guess.length <= MAX_GUESS);
+    if (typeof promptId !== "string" || !guessOk) {
+      res.status(400).json({ error: "Send a prompt id, and the guess if it was rejected." });
+      return;
+    }
+    if (await games.report(req.params.id, promptId, guess)) res.json({ saved: true });
+    else res.status(404).json({ error: "There's nothing to report for that prompt." });
+  });
+
   app.get("/api/games/:id/standing", async (req, res) => {
     const standing = await games.standing(req.params.id);
     if (standing) res.json(standing);

@@ -11,6 +11,9 @@ export interface Store {
   addAnswer(promptId: string, answerId: string): Promise<void>;
   getScores(date: string): Promise<Counts>;
   addScore(date: string, score: number): Promise<void>;
+  /** Count a player's report that an answer was wrongly rejected or scored. */
+  addReport(promptId: string, report: string): Promise<void>;
+  getReports(): Promise<Record<string, Counts>>;
 }
 
 /** Keeps everything in memory. Used for local development and tests. */
@@ -18,6 +21,7 @@ export class MemoryStore implements Store {
   private games = new Map<string, Game>();
   private answers = new Map<string, Counts>();
   private scores = new Map<string, Counts>();
+  private reports = new Map<string, Counts>();
 
   async createGame(game: Game) {
     const existing = this.games.get(game.id);
@@ -43,6 +47,12 @@ export class MemoryStore implements Store {
   }
   async addScore(date: string, score: number) {
     this.bump(this.scores, date, String(score));
+  }
+  async addReport(promptId: string, report: string) {
+    this.bump(this.reports, promptId, report);
+  }
+  async getReports() {
+    return structuredClone(Object.fromEntries(this.reports));
   }
   private bump(map: Map<string, Counts>, key: string, field: string) {
     const counts = map.get(key) ?? {};
@@ -93,6 +103,13 @@ export class FirestoreStore implements Store {
   }
   addScore(date: string, score: number) {
     return this.bump("dailyScores", date, String(score));
+  }
+  addReport(promptId: string, report: string) {
+    return this.bump("reports", promptId, report);
+  }
+  async getReports() {
+    const saved = await this.db.collection("reports").get();
+    return Object.fromEntries(saved.docs.map((doc) => [doc.id, doc.data() as Counts]));
   }
   private async read(collection: string, id: string): Promise<Counts> {
     const saved = await this.db.collection(collection).doc(id).get();

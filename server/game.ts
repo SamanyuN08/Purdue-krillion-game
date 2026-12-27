@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { campusDate, dailyPromptIds, dayNumber, randomPromptIds } from "./daily.ts";
-import { PROMPT_BY_ID } from "./data/prompts.ts";
-import { findAnswer } from "./match.ts";
+import { campusDate, dailyPromptIds, dayNumber, nextGameAt, randomPromptIds } from "./daily.ts";
+import { PROMPT_BY_ID } from "./data/index.ts";
+import { findAnswer, normalize } from "./match.ts";
 import { rarestAnswers, scoreAnswer } from "./scoring.ts";
 import type { Store } from "./store.ts";
 import type { Game, Mode, Result } from "./types.ts";
@@ -57,6 +57,7 @@ export class GameService {
       return {
         done: false as const,
         number: game.results.length + 1,
+        id: prompt.id,
         category: prompt.category,
         text: prompt.text,
         msLeft: Math.max(0, game.startedAt + ANSWER_MS - this.now()),
@@ -105,6 +106,21 @@ export class GameService {
     };
   }
 
+  /**
+   * Save a player's report. With a guess, it means "this should have counted". Without one, it
+   * means the score for their answer seemed off. Only prompts they have already seen count.
+   */
+  async report(gameId: string, promptId: string, guess: string | null) {
+    const game = await this.store.getGame(gameId);
+    const index = game?.promptIds.indexOf(promptId) ?? -1;
+    if (!game || index < 0 || index > game.results.length) return false;
+    const result = game.results[index];
+    const text = normalize(guess ?? result?.answer ?? "");
+    if (!text) return false;
+    await this.store.addReport(promptId, guess === null ? `score: ${text} (${result!.points})` : `rejected: ${text}`);
+    return true;
+  }
+
   /** How a finished daily game compares with everyone else's today. */
   async standing(gameId: string) {
     const game = await this.store.getGame(gameId);
@@ -116,6 +132,6 @@ export class GameService {
       others += players;
       if (Number(points) < score) beaten += players;
     }
-    return { others: Math.max(0, others), percentBeaten: others > 0 ? Math.round((beaten / others) * 100) : null };
+    return { nextGameAt: nextGameAt(this.now()), others: Math.max(0, others), percentBeaten: others > 0 ? Math.round((beaten / others) * 100) : null };
   }
 }

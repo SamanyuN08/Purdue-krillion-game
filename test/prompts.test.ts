@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROMPTS } from "../server/data/prompts.ts";
+import { PROMPTS } from "../server/data/index.ts";
 import { scoreAnswer } from "../server/scoring.ts";
 
 describe.each(PROMPTS.map((p) => [p.id, p] as const))("prompt %s", (_id, prompt) => {

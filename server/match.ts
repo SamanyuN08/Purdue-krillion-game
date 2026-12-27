@@ -6,6 +6,8 @@ export function normalize(text: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/&/g, " and ")
+    .replace(/([a-z])#/g, "$1 sharp") // C, C# and C++ are three different languages
+    .replace(/\+/g, " plus ")
     .replace(/['’.]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()

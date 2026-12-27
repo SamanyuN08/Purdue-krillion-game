@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROMPT_BY_ID } from "../server/data/prompts.ts";
+import { PROMPT_BY_ID } from "../server/data/index.ts";
 import { editDistance, findAnswer, normalize } from "../server/match.ts";
 import { rarestAnswers, scoreAnswer } from "../server/scoring.ts";
 
@@ -81,4 +81,18 @@ describe("scoring", () => {
     expect(rarestAnswers(p, {}, 3)).toHaveLength(3);
     expect(rarestAnswers(p, {}, 3)).not.toContain("Neil Armstrong");
   });
+});
+
+it("keeps C, C++ and C# apart", () => {
+  const languages = PROMPT_BY_ID.get("programming-languages")!;
+  expect(["c", "C++", "c#", "c sharp"].map((g) => findAnswer(languages, g)?.name)).toEqual(["C", "C++", "C#", "C#"]);
+});
+
+it("lists every member of the short, fixed lists", () => {
+  const sizes = {
+    moonwalkers: 12, "greek-letters": 24, "amino-acids": 20, "metric-prefixes": 24, "si-units": 29,
+    "one-letter-elements": 14, constellations: 88, "sec-schools": 16, "big-12-schools": 16, "acc-schools": 18,
+    "midwest-states": 12, "big-ten-states": 14,
+  };
+  for (const [id, size] of Object.entries(sizes)) expect(PROMPT_BY_ID.get(id)!.answers, id).toHaveLength(size);
 });

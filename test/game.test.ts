@@ -1,8 +1,8 @@
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, expect, it, describe } from "vitest";
 import { createApp } from "../server/app.ts";
-import { campusDate, dailyPromptIds } from "../server/daily.ts";
-import { PROMPTS, PROMPT_BY_ID } from "../server/data/prompts.ts";
+import { campusDate, dailyPromptIds, nextGameAt } from "../server/daily.ts";
+import { BATCHES, PROMPTS, PROMPT_BY_ID } from "../server/data/index.ts";
 import { MemoryStore } from "../server/store.ts";
 
 const START = Date.parse("2026-12-26T18:00:00Z");
@@ -11,10 +11,12 @@ const player = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, 
 let clock = START;
 let base = "";
 let close: () => void;
+let store: MemoryStore;
 
 beforeEach(async () => {
   clock = START;
-  const server = createApp(new MemoryStore(), () => clock).listen(0);
+  store = new MemoryStore();
+  const server = createApp(store, () => clock).listen(0);
   await new Promise((r) => server.once("listening", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
   close = () => server.close();
@@ -57,6 +59,25 @@ describe("daily prompts", () => {
     const ids = Array.from({ length: days }, (_, i) => dailyPromptIds(campusDate(START + i * 86_400_000))).flat();
     expect(new Set(ids).size).toBe(days * 7);
   });
+
+  it("keeps the games already played and puts a Purdue prompt in every one", () => {
+    expect(dailyPromptIds("2026-12-27")).toEqual([
+      "nfl-modern", "sports-venues", "traditions", "astronauts", "apartments", "painter-players", "faculty",
+    ]);
+    const purdue = new Set(BATCHES[0].map((p) => p.id));
+    for (let i = 0; i < 60; i++) {
+      const day = dailyPromptIds(campusDate(START + i * 86_400_000));
+      expect(new Set(day).size).toBe(7);
+      expect(day.filter((id) => purdue.has(id)).length).toBeGreaterThanOrEqual(1);
+    }
+  });
+});
+
+describe("the countdown", () => {
+  it("ends at the next campus midnight, including when clocks change", () => {
+    expect(nextGameAt(START)).toBe(Date.parse("2026-12-27T05:00:00Z"));
+    expect(nextGameAt(Date.parse("2027-03-14T06:30:00Z"))).toBe(Date.parse("2027-03-15T04:00:00Z"));
+  });
 });
 
 describe("playing a game", () => {
@@ -67,7 +88,7 @@ describe("playing a game", () => {
     expect(low.score).toBe(70);
     expect(high.score).toBeGreaterThan(low.score);
     const standing = await (await fetch(`${base}/games/${game.id}/standing`)).json();
-    expect(standing).toEqual({ others: 1, percentBeaten: 100 });
+    expect(standing).toMatchObject({ others: 1, percentBeaten: 100 });
   });
 
   it("lets a player retry after a wrong guess", async () => {
@@ -104,6 +125,20 @@ describe("playing a game", () => {
   it("never sends upcoming prompts or answers early", async () => {
     const game = await start();
     expect(JSON.stringify(game)).not.toContain(dailyPromptIds("2026-12-26")[1]);
+  });
+
+  it("saves reports, but only for prompts the player has seen", async () => {
+    const ids = dailyPromptIds("2026-12-26");
+    const { id } = await start();
+    await post(`/games/${id}/prompt`);
+    expect((await post(`/games/${id}/report`, { promptId: ids[0], guess: "Some Place!" })).status).toBe(200);
+    expect((await post(`/games/${id}/report`, { promptId: ids[0] })).status).toBe(404);
+    expect((await post(`/games/${id}/report`, { promptId: ids[3], guess: "x" })).status).toBe(404);
+    await post(`/games/${id}/answer`, { guess: answerFor(0, "obvious") });
+    expect((await post(`/games/${id}/report`, { promptId: ids[0] })).status).toBe(200);
+    const reports = Object.keys((await store.getReports())[ids[0]!]!);
+    expect(reports).toContain("rejected: some place");
+    expect(reports.some((r) => r.startsWith("score: "))).toBe(true);
   });
 
   it("rejects bad input", async () => {

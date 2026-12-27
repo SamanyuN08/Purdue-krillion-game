@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getStanding, sendAnswer, showPrompt, startGame } from "./api.ts";
+import { getStanding, sendAnswer, sendReport, showPrompt, startGame } from "./api.ts";
 import type { GameView, Mode, Outcome, PromptView, Standing } from "./api.ts";
 import { NAME, TAGLINE } from "./brand.ts";
 import { Tower } from "./Tower.tsx";
@@ -155,7 +155,7 @@ interface PromptProps {
 
 function Prompt({ gameId, prompt, endsAt, onScored }: PromptProps) {
   const [guess, setGuess] = useState("");
-  const [message, setMessage] = useState("");
+  const [rejected, setRejected] = useState("");
   const [msLeft, setMsLeft] = useState(() => Math.max(0, endsAt - Date.now()));
   const [failed, setFailed] = useState(false);
   const sending = useRef(false);
@@ -170,7 +170,7 @@ function Prompt({ gameId, prompt, endsAt, onScored }: PromptProps) {
         const outcome = await sendAnswer(gameId, text);
         if (outcome.accepted) onScored(outcome);
         else {
-          setMessage(`"${text}" isn't on the list. Try another.`);
+          setRejected(text ?? "");
           setGuess("");
           input.current?.focus();
         }
@@ -241,11 +241,65 @@ function Prompt({ gameId, prompt, endsAt, onScored }: PromptProps) {
           <button disabled={!guess.trim() || timeUp}>Answer</button>
         </div>
       </form>
-      <p className="message" role="status">{failed ? "That didn't send. Try again." : message}</p>
+      <div className="message" role="status">
+        {failed && "That didn't send. Try again."}
+        {!failed && rejected && (
+          <>
+            "{rejected}" isn't on the list.{" "}
+            <Report key={rejected} gameId={gameId} promptId={prompt.id} guess={rejected} label="It should count" />
+          </>
+        )}
+      </div>
       <button className="link" onClick={() => void submit(null)}>
         {timeUp ? "Continue" : "Skip this one"}
       </button>
     </section>
+  );
+}
+
+interface ReportProps {
+  gameId: string;
+  promptId: string;
+  /** The rejected guess, or null to report the score of an accepted answer. */
+  guess: string | null;
+  label: string;
+}
+
+function Report({ gameId, promptId, guess, label }: ReportProps) {
+  const [state, setState] = useState<"idle" | "sent" | "failed">("idle");
+  if (state === "sent") return <span>Reported, thanks.</span>;
+  return (
+    <button
+      type="button"
+      className="link"
+      onClick={() => {
+        sendReport(gameId, promptId, guess).then(() => setState("sent"), () => setState("failed"));
+      }}
+    >
+      {state === "failed" ? "Didn't send. Try again" : label}
+    </button>
+  );
+}
+
+function Countdown({ until }: { until: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((until - now) / 1000));
+  if (seconds === 0) {
+    return (
+      <p className="countdown">
+        A new game is ready. <button className="link" onClick={() => location.reload()}>Play it</button>
+      </p>
+    );
+  }
+  const two = (n: number) => String(n).padStart(2, "0");
+  return (
+    <p className="countdown">
+      Next game in <strong>{Math.floor(seconds / 3600)}:{two(Math.floor(seconds / 60) % 60)}:{two(seconds % 60)}</strong>
+    </p>
   );
 }
 
@@ -277,6 +331,11 @@ function ScoredView({ prompt, outcome, busy, onNext }: ScoredProps) {
         Rarest answers: <b>{rarest.join(", ")}</b>
       </p>
       <button autoFocus disabled={busy} onClick={onNext}>{game.done ? "See results" : "Next prompt"}</button>
+      {result.answer && (
+        <p className="after">
+          <Report gameId={game.id} promptId={result.promptId} guess={null} label="This score seems wrong" />
+        </p>
+      )}
     </section>
   );
 }
@@ -331,7 +390,7 @@ function Results({ game, busy, onPractice }: { game: GameView; busy: boolean; on
         <button className="secondary" disabled={busy} onClick={onPractice}>Practice</button>
       </div>
       <p role="status">{copied}</p>
-      {daily && <p className="fine">A new game starts at midnight in West Lafayette.</p>}
+      {daily && standing && <Countdown until={standing.nextGameAt} />}
     </section>
   );
 }

@@ -64,6 +64,15 @@ describe("scoring", () => {
   it("keeps a rare answer valuable after one player finds it", () => {
     expect(scoreAnswer(p, bridges, { [bridges.id]: 1 }).points).toBe(85);
   });
+  it.each([
+    ["local-food", "hotbox pizza"],
+    ["local-food", "olive garden"],
+    ["big-ten", "rutgers"],
+    ["dining", "qdoba"],
+  ])("doesn't treat a well-known answer as rare: %s, %s", (id, guess) => {
+    const known = prompt(id);
+    expect(scoreAnswer(known, findAnswer(known, guess)!, {}).points).toBeLessThanOrEqual(45);
+  });
   it("names the rarest answers", () => {
     expect(rarestAnswers(p, {}, 3)).toHaveLength(3);
     expect(rarestAnswers(p, {}, 3)).not.toContain("Neil Armstrong");

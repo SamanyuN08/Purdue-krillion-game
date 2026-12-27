@@ -27,6 +27,12 @@ describe("matching", () => {
     expect(match("astronauts", "bonos")).toBeNull();
     expect(match("buildings", "")).toBeNull();
   });
+  it("reads course codes strictly but ignores spacing", () => {
+    expect(match("courses", "cs180")).toBe("CS 180");
+    expect(match("courses", "MA16100")).toBe("MA 161");
+    expect(match("courses", "CS 181")).toBeNull();
+    expect(match("courses", "PHYS 173")).toBeNull();
+  });
   it("won't guess between people who share a last name", () => {
     expect(match("nba", "Edwards")).toBeNull();
     expect(match("nba", "Vince Edwards")).toBe("Vince Edwards");

@@ -8,7 +8,6 @@ import { Icon } from "./Icon.tsx";
 import { read, recordDaily, useSaved, write } from "./saved.ts";
 import { lastStop, nextStop } from "./scene/route.ts";
 import { Scene } from "./scene/Scene.tsx";
-import { play, setSound } from "./sound.ts";
 
 const ANSWER_MS = 25_000;
 const SQUARES: Record<number, string> = { 0: "⬛", 10: "🟦", 25: "🟩", 45: "🟨", 65: "🟧", 85: "🟥", 100: "🔔" };
@@ -28,12 +27,10 @@ export function App() {
   const [error, setError] = useState(false);
   const [dialog, setDialog] = useState<DialogName | null>(null);
   const [night, setNight] = useSaved("night", true);
-  const [sound, saveSound] = useSaved("sound", false);
   const [ring, setRing] = useState(0);
   const [touring, setTouring] = useState(false);
   const [tourStop, setTourStop] = useState("");
 
-  setSound(sound);
   useEffect(() => {
     document.documentElement.dataset.light = night ? "night" : "day";
   }, [night]);
@@ -55,23 +52,17 @@ export function App() {
     setScreen(prompt.done ? { name: "results" } : { name: "prompt", prompt, endsAt: Date.now() + prompt.msLeft });
   }
 
-  const begin = (mode: Mode) => {
-    play("whistle");
-    return attempt(async () => {
+  const begin = (mode: Mode) =>
+    attempt(async () => {
       const started = await startGame(mode);
       setGame(started);
       if (started.done) setScreen({ name: "results" });
       else await openPrompt(started.id);
     });
-  };
 
   function onScored(prompt: OpenPrompt, outcome: Scored) {
     const { points } = outcome.result;
-    if (points) play("chug", points);
-    if (points === 100) {
-      setRing((n) => n + 1);
-      play("bell");
-    }
+    if (points === 100) setRing((n) => n + 1);
     setGame(outcome.game);
     setScreen({ name: "scored", prompt, outcome });
   }
@@ -105,11 +96,10 @@ export function App() {
           <nav aria-label="Game options">
             <Tool icon={night ? "sun" : "moon"} label={night ? "Switch to day" : "Switch to night"} onClick={() => setNight(!night)} />
             {!inGame && !touring && (
-              <button className="tool wide" aria-label="Tour campus" onClick={() => { setTouring(true); play("whistle"); }}>
+              <button className="tool wide" aria-label="Tour campus" onClick={() => setTouring(true)}>
                 <Icon name="train" /> Tour <span>campus</span>
               </button>
             )}
-            <Tool icon={sound ? "sound" : "mute"} label={sound ? "Turn sound off" : "Turn sound on"} onClick={() => saveSound(!sound)} />
             {!onPrompt && !touring && (
               <>
                 {inGame && <Tool icon="trophy" label="Leaderboard" onClick={() => setDialog("leaderboard")} />}
@@ -243,7 +233,6 @@ function Prompt({ gameId, prompt, endsAt, onScored }: PromptProps) {
         const outcome = await sendAnswer(gameId, text);
         if (outcome.accepted) onScored(outcome);
         else {
-          play("wrong");
           setRejected(text ?? "");
           setGuess("");
           input.current?.focus();

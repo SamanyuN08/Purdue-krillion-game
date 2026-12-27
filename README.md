@@ -77,7 +77,7 @@ New permissions can take a couple of minutes to apply. If the deploy fails with 
 
 ## Sources
 
-The game has 63 prompts and more than 5,400 accepted answers, compiled in December 2026 from:
+The game has 63 prompts and more than 5,500 accepted answers, compiled in December 2026 from:
 
 - **Campus:** [University Residences](https://housing.purdue.edu/my-housing/options/residence-halls/index.html), the [building list](https://www.purdue.edu/auxiliary-services/documents/wl-building-list.pdf), [campus landmarks](https://www.purdue.edu/brand-studio/toolbox/campus-landmarks/), [Purdue Memorial Union](https://www.purdue.edu/operations/pmu/visit/maps-and-directions/) and [Purdue Food Co.](https://www.purdue.edu/operations/blog/2026/08/21/purdue-food-co-shares-membership-savings-and-dining-updates/)
 - **Traditions and slang:** [Purdue](https://www.purdue.edu/purdue/about/traditions.php), [Purdue for Life](https://www.purdueforlife.org/graduate-gateway-2/bucket-list/), [Purdue Alumnus](https://www.purduealumnus.org/150-things-to-love-about-purdue/features/9/), the [Exponent](https://www.purdueexponent.org/purdue-traditions-and-other-oddities/article_707f1832-a0f6-50d4-aa01-c5f7b96527d2.html), [Hammer and Rails](https://www.hammerandrails.com/2014/8/4/5965603/the-top-25-things-to-do-at-purdue-before-you-graduate) and [Odyssey](https://www.theodysseyonline.com/purdue-universitys-unofficial-glossary)
@@ -88,7 +88,7 @@ The game has 63 prompts and more than 5,400 accepted answers, compiled in Decemb
 - **People:** Wikipedia's lists of [alumni](https://en.wikipedia.org/wiki/List_of_Purdue_University_people), [faculty](https://en.wikipedia.org/wiki/List_of_Purdue_University_faculty) and [presidents](https://en.wikipedia.org/wiki/List_of_presidents_of_Purdue_University)
 - **Bowls, quarterbacks and rosters:** [bowl games](https://en.wikipedia.org/wiki/List_of_Purdue_Boilermakers_bowl_games), [Cradle of Quarterbacks](https://purduesports.com/cradle-of-quarterbacks), [2026-27 basketball](https://en.wikipedia.org/wiki/2026%E2%80%9327_Purdue_Boilermakers_men%27s_basketball_team) and [2026 football](https://en.wikipedia.org/wiki/2026_Purdue_Boilermakers_football_team)
 - **Lafayette and Indiana:** [Home of Purdue](https://www.homeofpurdue.com/things-to-do/attractions/), [cities](https://en.wikipedia.org/wiki/List_of_cities_in_Indiana), and famous Hoosiers from [Visit Indiana](https://visitindiana.in.gov/about-indiana/famous-hoosiers) and [Wikipedia](https://en.wikipedia.org/wiki/List_of_people_from_Indiana)
-- **Local food:** [Restaurantji](https://www.restaurantji.com/in/west-lafayette/), [Downtown West Lafayette](https://downtownwestlafayetteneighborhood.org/downtown-west-lafayette-s-ultimate-dining-guide-where-locals-love-to-eat-sip-and-savor/) and [L. N. Shah's guide](https://lnshah.com/purdue/2024/04/06/eating-out-restaurants/)
+- **Local food:** a Google Maps check of the area, [Restaurantji](https://www.restaurantji.com/in/west-lafayette/), [Downtown West Lafayette](https://downtownwestlafayetteneighborhood.org/downtown-west-lafayette-s-ultimate-dining-guide-where-locals-love-to-eat-sip-and-savor/) and [L. N. Shah's guide](https://lnshah.com/purdue/2024/04/06/eating-out-restaurants/)
 
 Courses, student apps, former Indiana teams, some apartments, streets, Big Ten cities and stadiums, most older basketball players and quarterbacks, much of what Indiana is known for, and some nicknames, building codes, closed restaurants and slang were added from general knowledge and still need a check by someone on campus.
 

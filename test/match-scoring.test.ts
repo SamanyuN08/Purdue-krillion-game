@@ -49,6 +49,10 @@ describe("answers players reported as wrongly rejected", () => {
   });
 });
 
+it.each(["taco express", "latea", "rice cafe", "dt kirbys", "dos amigos"])("knows the local spot %s", (guess) => {
+  expect(match("local-food", guess)).not.toBeNull();
+});
+
 describe("scoring", () => {
   const p = prompt("astronauts");
   const armstrong = findAnswer(p, "armstrong")!;

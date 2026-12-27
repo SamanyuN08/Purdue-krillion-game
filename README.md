@@ -2,11 +2,11 @@
 
 Purdue based krillion game
 
-**Boilerkrillion** is a daily Purdue trivia game where the rarest right answer wins. You get seven prompts and 25 seconds each. Every answer swings a hammer at a strength tester built into the Bell Tower. Obvious answers barely move the puck, and the rarest ones score 100 and ring the bell.
+**Boilerkrillion** is a daily Purdue trivia game where the rarest right answer wins. You get seven prompts and 25 seconds each. Points drive a pixel art train, the Boiler Express, from Neon Cactus to the CoRec. Obvious answers barely move it, and the rarest ones score 100 and ring the bell.
 
 **Play it at [boilerkrillion.com](https://boilerkrillion.com)**
 
-![A 100-point answer ringing the bell at the top of the tower](docs/screenshot.png)
+![The Boiler Express waiting outside Neon Cactus at night](docs/screenshot.png)
 
 ## Run it
 
@@ -31,6 +31,7 @@ React and TypeScript in the browser, Express on the server, Firestore for storag
 - **The server runs the game.** The browser never receives answer lists or upcoming prompts, and the 25-second limit is checked on the server.
 - **Rarity comes from players.** Each prompt starts with estimates, where the most obvious answers count as if 40 players had said them. Every daily answer is added to the count, so the estimates matter less as more people play.
 - **Scores compare with the most popular answer.** That keeps a 9-answer prompt and a 92-answer prompt on the same scale.
+- **The leaderboard is optional.** Players can post a finished daily score under a nickname. It shows today's best scores and total points of all time. Names go through a word filter, and other players never see player IDs.
 - **Matching is forgiving but not loose.** Nicknames, building codes, last names and small typos work. Words under five letters must be exact, and a guess that is equally close to two answers is rejected.
 - **Everyone gets the same seven prompts.** The order is fixed in advance, every game has at least one Purdue prompt, and nothing repeats until all 154 have been used, which takes 22 days. The day changes at midnight in West Lafayette.
 
@@ -46,10 +47,13 @@ React and TypeScript in the browser, Express on the server, Firestore for storag
 | `server/game.ts` | Game rules and timing |
 | `server/store.ts` | Memory and Firestore storage |
 | `web/src` | The page |
+| `web/src/scene` | The campus and train, drawn in code on a canvas |
 
 To add prompts, write a new batch file with a multiple of seven prompts and add it to the end of the list in `server/data/index.ts`. Days that are already scheduled stay the same. The tests catch duplicates and nicknames that point to two answers.
 
 Players can flag a missing answer or a score that looks off. The game saves the prompt and the text they typed, with no player ID. Run `npm run reports` with access to the project's Firestore to read them.
+
+To take a name off the leaderboard, run `npm run remove-name -- "Name"` with the same access.
 
 ## Deploy to Google Cloud Run
 
@@ -75,7 +79,7 @@ New permissions can take a couple of minutes to apply. If the deploy fails with 
 
 ## Known limits
 
-- The daily game is once per browser. Clearing site data allows a second try.
+- The daily game is once per browser. Clearing site data allows a second try, so the leaderboard can be gamed until the game has sign-in.
 - Popularity estimates are hand-set until enough people play.
 - Campus dining and local restaurants change often, so those prompts also accept places that have closed.
 - Open-ended prompts, such as traditions and local food, can still reject a fair answer. Add it to that prompt's file in `server/data`.

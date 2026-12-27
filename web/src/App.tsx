@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getStanding, sendAnswer, sendReport, showPrompt, startGame } from "./api.ts";
-import type { GameView, Mode, Outcome, PromptView, Standing } from "./api.ts";
+import { getLeaderboard, getStanding, postScore, RequestError, sendAnswer, sendReport, showPrompt, startGame } from "./api.ts";
+import type { BoardRow, GameView, Mode, Outcome, PromptView, Standing } from "./api.ts";
 import { NAME, TAGLINE } from "./brand.ts";
-import { Tower } from "./Tower.tsx";
+import { HowToPlay, Leaderboard, Stats } from "./Dialogs.tsx";
+import type { DialogName } from "./Dialogs.tsx";
+import { Icon } from "./Icon.tsx";
+import { read, recordDaily, useSaved, write } from "./saved.ts";
+import { lastStop, nextStop } from "./scene/route.ts";
+import { Scene } from "./scene/Scene.tsx";
+import { play, setSound } from "./sound.ts";
 
 const ANSWER_MS = 25_000;
 const SQUARES: Record<number, string> = { 0: "⬛", 10: "🟦", 25: "🟩", 45: "🟨", 65: "🟧", 85: "🟥", 100: "🔔" };
@@ -20,6 +26,17 @@ export function App() {
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const [night, setNight] = useSaved("night", true);
+  const [sound, saveSound] = useSaved("sound", false);
+  const [ring, setRing] = useState(0);
+  const [touring, setTouring] = useState(false);
+  const [tourStop, setTourStop] = useState("");
+
+  setSound(sound);
+  useEffect(() => {
+    document.documentElement.dataset.light = night ? "night" : "day";
+  }, [night]);
 
   const attempt = useCallback(async (work: () => Promise<void>) => {
     setBusy(true);
@@ -38,110 +55,166 @@ export function App() {
     setScreen(prompt.done ? { name: "results" } : { name: "prompt", prompt, endsAt: Date.now() + prompt.msLeft });
   }
 
-  const begin = (mode: Mode) =>
-    attempt(async () => {
+  const begin = (mode: Mode) => {
+    play("whistle");
+    return attempt(async () => {
       const started = await startGame(mode);
       setGame(started);
       if (started.done) setScreen({ name: "results" });
       else await openPrompt(started.id);
     });
+  };
 
-  // Between answers the puck sits at the bottom. The results page shows the best hit.
-  const struck = screen.name === "scored" || screen.name === "results";
-  const points =
-    screen.name === "scored"
-      ? screen.outcome.result.points
-      : Math.max(0, ...(game?.results.map((r) => r.points) ?? []));
+  function onScored(prompt: OpenPrompt, outcome: Scored) {
+    const { points } = outcome.result;
+    if (points) play("chug", points);
+    if (points === 100) {
+      setRing((n) => n + 1);
+      play("bell");
+    }
+    setGame(outcome.game);
+    setScreen({ name: "scored", prompt, outcome });
+  }
+
+  function goHome() {
+    setGame(null);
+    setError(false);
+    setScreen({ name: "home" });
+  }
+
+  // The clock keeps running during a prompt, so nothing that covers it can open
+  const onPrompt = screen.name === "prompt";
+  const inGame = screen.name !== "home";
 
   return (
-    <div className="page">
-      <aside className="midway">
-        <header>
-          <h1>{NAME}</h1>
-          <p>{TAGLINE}</p>
+    <>
+      <Scene
+        score={game?.score ?? 0}
+        night={night}
+        ring={ring}
+        touring={touring}
+        onTourStop={(name) => (name ? setTourStop(name) : setTouring(false))}
+      />
+      <div className="page">
+        <header className="bar">
+          {inGame ? (
+            <button className="brand" disabled={onPrompt} onClick={goHome} aria-label={`${NAME} home`}>{NAME}</button>
+          ) : (
+            <span />
+          )}
+          <nav aria-label="Game options">
+            <Tool icon={night ? "sun" : "moon"} label={night ? "Switch to day" : "Switch to night"} onClick={() => setNight(!night)} />
+            {!inGame && !touring && (
+              <button className="tool wide" aria-label="Tour campus" onClick={() => { setTouring(true); play("whistle"); }}>
+                <Icon name="train" /> Tour <span>campus</span>
+              </button>
+            )}
+            <Tool icon={sound ? "sound" : "mute"} label={sound ? "Turn sound off" : "Turn sound on"} onClick={() => saveSound(!sound)} />
+            {!onPrompt && !touring && (
+              <>
+                {inGame && <Tool icon="trophy" label="Leaderboard" onClick={() => setDialog("leaderboard")} />}
+                <Tool icon="chart" label="Your stats" onClick={() => setDialog("stats")} />
+                <Tool icon="help" label="How to play" onClick={() => setDialog("help")} />
+              </>
+            )}
+          </nav>
         </header>
-        <Tower points={points} struck={struck} />
-        <div className="scoreboard">
-          <p className="total">
-            <strong>{game?.score ?? 0}</strong> of 700
-          </p>
-          <Progress game={game} />
-        </div>
-      </aside>
-      <main className="panel">
-        {screen.name === "home" && <Home busy={busy} onStart={begin} />}
-        {screen.name === "prompt" && game && (
-          <Prompt
-            key={screen.prompt.number}
-            gameId={game.id}
-            prompt={screen.prompt}
-            endsAt={screen.endsAt}
-            onScored={(outcome) => {
-              setGame(outcome.game);
-              setScreen({ name: "scored", prompt: screen.prompt, outcome });
-            }}
-          />
-        )}
-        {screen.name === "scored" && game && (
-          <ScoredView
-            prompt={screen.prompt}
-            outcome={screen.outcome}
-            busy={busy}
-            onNext={() => attempt(() => openPrompt(game.id))}
-          />
-        )}
-        {screen.name === "results" && game && <Results game={game} busy={busy} onPractice={() => begin("practice")} />}
-        {error && (
-          <p className="error" role="alert">
-            That didn't reach the server. Check your connection and try again.
-          </p>
-        )}
-      </main>
-    </div>
-  );
-}
-
-function Progress({ game }: { game: GameView | null }) {
-  const results = game?.results ?? [];
-  return (
-    <ol className="progress" aria-label="Points for each prompt">
-      {Array.from({ length: 7 }, (_, i) => (
-        <li key={i} className={results[i] ? `p${results[i].points}` : ""}>
-          {results[i]?.points ?? ""}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Home({ busy, onStart }: { busy: boolean; onStart: (mode: Mode) => void }) {
-  return (
-    <section>
-      <h2>How well do you know Purdue?</h2>
-      <p className="lead">
-        Seven prompts, 25 seconds each. Any right answer scores, but the ones fewer people think of hit harder. Name something almost nobody else does and you ring the bell.
-      </p>
-      <dl className="example">
-        <div>
-          <dt>For example</dt>
-          <dd>Name a fruit.</dd>
-        </div>
-        <div>
-          <dt>Apple</dt>
-          <dd>10 points</dd>
-        </div>
-        <div>
-          <dt>Rambutan</dt>
-          <dd>100, rings the bell</dd>
-        </div>
-      </dl>
-      <div className="actions">
-        <button disabled={busy} onClick={() => onStart("daily")}>Play today's game</button>
-        <button className="secondary" disabled={busy} onClick={() => onStart("practice")}>Practice</button>
+        <main key={screen.name === "home" ? "home" : "game"}>
+          {touring && (
+            <div className="tour">
+              <p role="status">{tourStop ? `Now passing ${tourStop}` : "All aboard"}</p>
+              <button className="secondary" onClick={() => setTouring(false)}>End tour</button>
+            </div>
+          )}
+          {screen.name === "home" && !touring && <Home busy={busy} onStart={begin} onOpen={setDialog} />}
+          {inGame && game && <Progress game={game} />}
+          {inGame && (
+            <div className="ticket">
+              {screen.name === "prompt" && game && (
+                <Prompt
+                  key={screen.prompt.number}
+                  gameId={game.id}
+                  prompt={screen.prompt}
+                  endsAt={screen.endsAt}
+                  onScored={(outcome) => onScored(screen.prompt, outcome)}
+                />
+              )}
+              {screen.name === "scored" && game && (
+                <ScoredView
+                  prompt={screen.prompt}
+                  outcome={screen.outcome}
+                  busy={busy}
+                  onNext={() => attempt(() => openPrompt(game.id))}
+                />
+              )}
+              {screen.name === "results" && game && (
+                <Results
+                  key={game.id}
+                  game={game}
+                  busy={busy}
+                  onPractice={() => begin("practice")}
+                  onLeaderboard={() => setDialog("leaderboard")}
+                />
+              )}
+            </div>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              That didn't reach the server. Check your connection and try again.
+            </p>
+          )}
+        </main>
       </div>
-      <p className="fine">
-        Fan-made by a student. Not affiliated with or endorsed by Purdue University, or with Krillion, which inspired it.
+      {dialog === "help" && <HowToPlay onClose={() => setDialog(null)} />}
+      {dialog === "leaderboard" && <Leaderboard onClose={() => setDialog(null)} />}
+      {dialog === "stats" && <Stats onClose={() => setDialog(null)} />}
+    </>
+  );
+}
+
+function Tool({ icon, label, onClick }: { icon: Parameters<typeof Icon>[0]["name"]; label: string; onClick: () => void }) {
+  return (
+    <button className="tool" aria-label={label} title={label} onClick={onClick}>
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+function Progress({ game }: { game: GameView }) {
+  const next = nextStop(game.score);
+  return (
+    <section className="board" aria-label="Your trip so far">
+      <p>
+        <strong>{game.score}</strong>
+        <span>{next ? `${next.at - game.score} to ${next.name}` : "You made it to the CoRec"}</span>
       </p>
+      <ol aria-label="Points for each prompt">
+        {Array.from({ length: 7 }, (_, i) => (
+          <li key={i} className={game.results[i] ? `p${game.results[i].points}` : ""}>
+            {game.results[i]?.points ?? ""}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Home({ busy, onStart, onOpen }: { busy: boolean; onStart: (mode: Mode) => void; onOpen: (dialog: DialogName) => void }) {
+  return (
+    <section className="home">
+      <p className="kicker">Daily Purdue trivia</p>
+      <h1>{NAME}</h1>
+      <p className="lead">
+        Drive the Boiler Express from Neon Cactus to the CoRec. The answers nobody else thinks of take you farthest. {TAGLINE}
+      </p>
+      <div className="actions">
+        <button className="big" disabled={busy} onClick={() => onStart("daily")}>Play today's game</button>
+        <button className="big secondary" disabled={busy} onClick={() => onStart("practice")}>Practice</button>
+      </div>
+      <div className="actions">
+        <button className="secondary" onClick={() => onOpen("leaderboard")}>Leaderboard</button>
+        <button className="secondary" onClick={() => onOpen("help")}>How to play</button>
+      </div>
     </section>
   );
 }
@@ -170,6 +243,7 @@ function Prompt({ gameId, prompt, endsAt, onScored }: PromptProps) {
         const outcome = await sendAnswer(gameId, text);
         if (outcome.accepted) onScored(outcome);
         else {
+          play("wrong");
           setRejected(text ?? "");
           setGuess("");
           input.current?.focus();
@@ -340,18 +414,31 @@ function ScoredView({ prompt, outcome, busy, onNext }: ScoredProps) {
   );
 }
 
-function Results({ game, busy, onPractice }: { game: GameView; busy: boolean; onPractice: () => void }) {
+interface ResultsProps {
+  game: GameView;
+  busy: boolean;
+  onPractice: () => void;
+  onLeaderboard: () => void;
+}
+
+function Results({ game, busy, onPractice, onLeaderboard }: ResultsProps) {
   const [standing, setStanding] = useState<Standing | null>(null);
   const [copied, setCopied] = useState("");
   const daily = game.mode === "daily";
 
   useEffect(() => {
-    if (daily) getStanding(game.id).then(setStanding, () => {});
-  }, [daily, game.id]);
+    if (!daily) return;
+    recordDaily(game);
+    getStanding(game.id).then(setStanding, () => {});
+  }, [daily, game]);
+
+  const trip =
+    game.score < 100 ? "Never left Neon Cactus" : game.score >= 700 ? "Made it to the CoRec" : `Got as far as ${lastStop(game.score).name}`;
 
   const share = [
     `${NAME} ${daily ? `#${game.day}` : "practice"}: ${game.score}/700`,
     game.results.map((r) => SQUARES[r.points]).join(""),
+    `🚂 ${trip}`,
     location.origin,
   ].join("\n");
 
@@ -366,13 +453,14 @@ function Results({ game, busy, onPractice }: { game: GameView; busy: boolean; on
 
   return (
     <section>
-      <h2>{game.score} points</h2>
+      <h2>{trip}</h2>
       <p className="lead">
         {!daily && "Practice games don't count toward what's rare."}
         {daily && standing?.percentBeaten != null &&
           `That beats ${standing.percentBeaten}% of today's ${standing.others} other ${standing.others === 1 ? "player" : "players"}.`}
         {daily && standing?.others === 0 && "You're the first to finish today."}
       </p>
+      {daily && <PostScore gameId={game.id} onLeaderboard={onLeaderboard} />}
       <ul className="results">
         {game.results.map((r) => (
           <li key={r.promptId}>
@@ -392,5 +480,61 @@ function Results({ game, busy, onPractice }: { game: GameView; busy: boolean; on
       <p role="status">{copied}</p>
       {daily && standing && <Countdown until={standing.nextGameAt} />}
     </section>
+  );
+}
+
+function PostScore({ gameId, onLeaderboard }: { gameId: string; onLeaderboard: () => void }) {
+  const [name, setName] = useState(() => read("name", ""));
+  const [you, setYou] = useState<BoardRow | null>(null);
+  const [state, setState] = useState<"checking" | "ready" | "sending">("checking");
+  const [problem, setProblem] = useState("");
+
+  // Coming back to a finished game should show the rank, not ask for a name again
+  const check = useCallback(
+    () => getLeaderboard().then(({ today }) => setYou(today.you), () => {}).then(() => setState("ready")),
+    [],
+  );
+  useEffect(() => void check(), [check]);
+
+  async function submit() {
+    setState("sending");
+    setProblem("");
+    try {
+      const posted = await postScore(gameId, name.trim());
+      write("name", posted.name);
+      await check();
+    } catch (error) {
+      const badName = error instanceof RequestError && error.status === 400;
+      setProblem(badName ? "That name won't work. Use 2 to 16 letters or numbers, and keep it clean." : "That didn't send. Try again.");
+      setState("ready");
+    }
+  }
+
+  if (state === "checking") return <div className="post" />;
+  if (you) {
+    return (
+      <div className="post">
+        <p>
+          <b>{you.name}</b>, you're number {you.rank} on today's leaderboard.
+        </p>
+        <button className="secondary" onClick={onLeaderboard}>See the leaderboard</button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="post"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <label htmlFor="name">Nickname for the leaderboard</label>
+      <div className="row">
+        <input id="name" autoComplete="nickname" maxLength={16} value={name} onChange={(e) => setName(e.target.value)} />
+        <button disabled={name.trim().length < 2 || state === "sending"}>Post score</button>
+      </div>
+      <p className="fine" role="status">{problem || "Everyone who plays can see it."}</p>
+    </form>
   );
 }

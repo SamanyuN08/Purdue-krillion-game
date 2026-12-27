@@ -36,9 +36,14 @@ function allowedTypos(length: number): number {
   return length < 9 ? 1 : 2;
 }
 
+const digits = (text: string) => text.replace(/\D/g, "");
+const letterCount = (text: string) => text.replace(/[^a-z]/g, "").length;
+const withoutSpaces = (text: string) => text.replaceAll(" ", "");
+
 /**
- * Find the answer a player meant. An exact match always wins. Otherwise the closest
- * spelling wins, but only if one answer is closer than every other.
+ * Find the answer a player meant. An exact match always wins, then a match that only differs
+ * in spacing. Otherwise the closest spelling wins, but only if one answer is closer than every
+ * other. Numbers are never treated as typos, so "CS 181" can't pass for "CS 180".
  */
 export function findAnswer(prompt: Prompt, guess: string): Answer | null {
   const text = normalize(guess);
@@ -48,12 +53,18 @@ export function findAnswer(prompt: Prompt, guess: string): Answer | null {
     if (answer.aliases.includes(text)) return answer;
   }
 
+  const compact = withoutSpaces(text);
+  for (const answer of prompt.answers) {
+    if (answer.aliases.some((alias) => withoutSpaces(alias) === compact)) return answer;
+  }
+
   let best: Answer | null = null;
   let bestDistance = Infinity;
   let tied = false;
   for (const answer of prompt.answers) {
     for (const alias of answer.aliases) {
-      const limit = allowedTypos(Math.min(alias.length, text.length));
+      const limit = allowedTypos(Math.min(letterCount(alias), letterCount(text)));
+      if (limit === 0 || digits(alias) !== digits(text)) continue;
       if (Math.abs(alias.length - text.length) > limit) continue;
       const distance = editDistance(text, alias);
       if (distance > limit) continue;

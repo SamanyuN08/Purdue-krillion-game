@@ -134,4 +134,21 @@ export class GameService {
     }
     return { nextGameAt: nextGameAt(this.now()), others: Math.max(0, others), percentBeaten: others > 0 ? Math.round((beaten / others) * 100) : null };
   }
+
+  /** Add a finished daily score to the leaderboard under a nickname. */
+  async post(gameId: string, name: string) {
+    const game = await this.store.getGame(gameId);
+    if (!game || game.mode !== "daily" || !isDone(game)) return false;
+    const playerId = game.id.slice(game.date.length + 1);
+    await this.store.postScore(game.date, playerId, { name, score: total(game), at: this.now() });
+    return true;
+  }
+
+  async leaderboard(playerId: string) {
+    const [today, allTime] = await Promise.all([
+      this.store.getBoard(campusDate(this.now()), playerId),
+      this.store.getBoard("all", playerId),
+    ]);
+    return { today, allTime };
+  }
 }

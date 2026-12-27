@@ -149,3 +149,58 @@ describe("playing a game", () => {
     expect((await post(`/games/${id}/answer`, { guess: "x".repeat(81) })).status).toBe(400);
   });
 });
+
+describe("the leaderboard", () => {
+  const board = async (n: number) => (await post("/leaderboard", { playerId: player(n) })).body;
+
+  it("ranks finished games, shares ranks in a tie and never shows player ids", async () => {
+    for (const [n, name, level] of [[1, "Ann", "obvious"], [2, "Bo", "rare"], [3, "Cy", "obvious"]] as const) {
+      const { id } = await start(n);
+      await play(id, level);
+      clock += 1000;
+      expect((await post(`/games/${id}/post`, { name })).status).toBe(200);
+    }
+    const { today, allTime } = await board(3);
+    expect(today.rows.map((r: any) => [r.rank, r.name, r.you])).toEqual([[1, "Bo", false], [2, "Ann", false], [2, "Cy", true]]);
+    expect(allTime.rows).toEqual(today.rows);
+    expect(JSON.stringify(today)).not.toContain(player(1));
+    expect((await board(9)).today.you).toBeNull();
+  });
+
+  it("counts a day once however often it's posted, then adds the next day", async () => {
+    const { id } = await start(1);
+    await play(id, "obvious");
+    await post(`/games/${id}/post`, { name: "Ann" });
+    await post(`/games/${id}/post`, { name: "Annie" });
+    expect((await board(1)).allTime.you).toMatchObject({ name: "Annie", score: 70 });
+    clock += 86_400_000;
+    const next = await start(1);
+    for (let i = 0; i < 7; i++) {
+      await post(`/games/${next.id}/prompt`);
+      const list = PROMPT_BY_ID.get(dailyPromptIds("2026-12-27")[i]!)!.answers;
+      await post(`/games/${next.id}/answer`, { guess: list[0]!.name });
+    }
+    await post(`/games/${next.id}/post`, { name: "Annie" });
+    const { today, allTime } = await board(1);
+    expect([today.you.score, allTime.you.score]).toEqual([70, 140]);
+    expect(await store.removeName("2026-12-27", "Annie")).toBe(2);
+  });
+
+  it("gives a player outside the top 50 their real rank", async () => {
+    for (let i = 0; i < 60; i++) await store.postScore("2026-12-26", player(i), { name: `P${i}`, score: 700 - i * 5, at: i });
+    const { today } = await board(57);
+    expect(today.rows).toHaveLength(50);
+    expect(today.you).toEqual({ rank: 58, name: "P57", score: 415, you: true });
+  });
+
+  it("turns away unfinished games, practice games and bad names", async () => {
+    const { id } = await start(1);
+    expect((await post(`/games/${id}/post`, { name: "Ann" })).status).toBe(404);
+    const practice = await start(1, "practice");
+    expect((await post(`/games/${practice.id}/post`, { name: "Ann" })).status).toBe(404);
+    for (const name of ["", "x", "a".repeat(17), "<b>hi</b>", "f u c k", "sh1t", 7, null])
+      expect((await post(`/games/${id}/post`, { name })).status, String(name)).toBe(400);
+    for (const name of ["Sam", "Scunthorpe", "Cassidy", "José 08"])
+      expect((await post(`/games/${id}/post`, { name })).status, name).toBe(404);
+  });
+});

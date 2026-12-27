@@ -35,3 +35,17 @@ export interface Game {
   /** Epoch ms when the current prompt was shown, or null between prompts. */
   startedAt: number | null;
 }
+
+export interface BoardRow {
+  /** Players with the same score share a rank. */
+  rank: number;
+  name: string;
+  score: number;
+  you: boolean;
+}
+
+/** The top of a leaderboard, plus the player's own row when they're on it but further down. */
+export interface Board {
+  rows: BoardRow[];
+  you: BoardRow | null;
+}

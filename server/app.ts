@@ -2,6 +2,7 @@ import path from "node:path";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { GameService } from "./game.ts";
+import { cleanName } from "./names.ts";
 import type { Store } from "./store.ts";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -62,6 +63,20 @@ export function createApp(store: Store, now?: () => number) {
     const standing = await games.standing(req.params.id);
     if (standing) res.json(standing);
     else res.status(404).json({ error: "Finish a daily game first." });
+  });
+
+  app.post("/api/games/:id/post", async (req, res) => {
+    const name = cleanName(req.body?.name);
+    if (!name) res.status(400).json({ error: "That name won't work. Use 2 to 16 letters or numbers, and keep it clean." });
+    else if (await games.post(req.params.id, name)) res.json({ name });
+    else res.status(404).json({ error: "Finish a daily game first." });
+  });
+
+  // A POST so the player's id stays out of web addresses and logs
+  app.post("/api/leaderboard", async (req, res) => {
+    const { playerId } = req.body ?? {};
+    if (typeof playerId === "string" && UUID.test(playerId)) res.json(await games.leaderboard(playerId));
+    else res.status(400).json({ error: "Send a player id." });
   });
 
   app.use("/api", (_req, res) => {

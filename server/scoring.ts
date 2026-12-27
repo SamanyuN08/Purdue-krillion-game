@@ -3,11 +3,11 @@ import type { Answer, Prompt } from "./types.ts";
 export type Counts = Record<string, number>;
 
 export const TIERS = [
-  { name: "Love tap", points: 10, atLeast: 0.6 },
-  { name: "Light knock", points: 25, atLeast: 0.3 },
-  { name: "Solid swing", points: 45, atLeast: 0.12 },
-  { name: "Big hit", points: 65, atLeast: 0.05 },
-  { name: "Crushed it", points: 85, atLeast: 0.015 },
+  { name: "Slow roll", points: 10, atLeast: 0.6 },
+  { name: "Rolling", points: 25, atLeast: 0.3 },
+  { name: "Picking up steam", points: 45, atLeast: 0.12 },
+  { name: "Full steam", points: 65, atLeast: 0.05 },
+  { name: "Express", points: 85, atLeast: 0.015 },
   { name: "Rang the bell", points: 100, atLeast: 0 },
 ] as const;
 
